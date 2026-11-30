@@ -1,10 +1,32 @@
-environment: ""
-allowSignUp: true
+# monetr config.yaml for the Unraid template (monetr v1.22.x)
+# Full reference: https://monetr.app/documentation/configure
+#
+# The Unraid template variables (MONETR_*) override values in this file.
+# A blank template variable is ignored, so this file is used instead.
+# Database connection, external URL, sign-up, proof of work and cache kind
+# are normally set in the template, not here.
 
-# Email uses a no-reply@domain.com address.
+environment: ""
+allowSignUp: true # Template: Allow Sign Up (MONETR_ALLOW_SIGN_UP)
+
+cache:
+  kind: memory # memory (single instance, recommended) or valkey. Template: Cache Kind
+  memory:
+    maxKeys: 1024
+  # valkey:            # Only used when kind: valkey
+  #   address: ""
+  #   port: 6379
+  #   database: 0
+  #   username: ""
+  #   password: ""
+
+# Email uses a no-reply@<domain> address.
 email:
   enabled: false
   domain: "" # Does not need to match your `externalUrl` domain.
+  # # Email domains that are not allowed to sign up for a new account.
+  # blockedDomains:
+  #   - mailinator.com
   verification:
     enabled: false
     tokenLifetime: 10m
@@ -17,65 +39,97 @@ email:
     password: "..." # SMTP Password or app password depending on provider
     host: "..."     # Domain name of the SMTP server, no protocol or port specified
     port: 587       # Use the port specified by your provider, could be 587, 465 or 25
+
 keyManagement:
-  # Default to plaintext, if you want to encrypt secrets you need to look at the key
-  # management configuration docs.
+  # Plaintext stores bank-link secrets unencrypted in PostgreSQL. To encrypt them,
+  # see https://monetr.app/documentation/configure/kms
   provider: "plaintext"
+
 links:
   # Max number of Plaid links an account can have, `0` means unlimited Plaid links.
   maxNumberOfLinks: 0
+
 logging:
-  level: "debug"
-  format: "text" # Can also be set to JSON depending on your preferences
+  level: "info" # Template: Log Level (MONETR_LOG_LEVEL)
+  format: "text" # or "json"
+
+lunchFlow:
+  enabled: true # Allow users to connect to their institution via Lunch Flow.
+
 plaid:
   enabled: true
-  # # Uncomment this section if you do not want to provide credentials via environment variables.
+  # Credentials are normally set in the template (Plaid Client ID / Secret / Environment).
   # clientId: ""
   # clientSecret: ""
-  # environment: "https://sandbox.plaid.com" # Set to the production URL if you have prod API keys.
+  # environment: "https://sandbox.plaid.com" # or https://production.plaid.com
   webhooksEnabled: false
-  # # Uncomment with the domain you want Plaid to send webhooks to, only provide the domain name.
-  # # The path cannot be customized and plaid requires HTTPS to be available for webhooks.
+  # # Domain Plaid sends webhooks to (domain only, HTTPS required).
   # webhooksDomain: ""
-  # List of country codes that monetr will use for the Plaid link, please read Plaid's configuration
-  # documentation before modifying this.
+  # Read Plaid's documentation before changing country codes.
   countryCodes:
     - US
-postgreSql:
-  # # Specify your own address for PostgreSQL.
-   address: "localhost"
-   port: 5432
-  # # Similar to address,
-  # # connecting to PostgreSQL.
-   username: ""
-   password: ""
-   database: "monetr"
-   insecureSkipVerify: "false"
+
+proofOfWork:
+  # Only works over HTTPS or localhost. With plain http://IP:4000 access every
+  # login fails while this is on. Template: Proof of Work (MONETR_PROOF_OF_WORK_ENABLED)
+  enabled: false
+  difficulty: 16
+  lifetime: 5m
+
+# Database: set the connection in the template (PostgreSQL Host/Port/User/Password/Database).
+# Those variables fill both the new `database` block and the legacy `postgreSql` block.
+#
+# If you prefer to keep the connection in this file instead: in v1.22.x the server still
+# connects using the legacy top-level `postgreSql` block, so a `database.postgresql` block
+# on its own is NOT enough. Use both until upstream finishes the migration:
+#
+# database:
+#   kind: postgresql
+#   postgresql:
+#     address: "192.168.1.10"
+#     port: 5432
+#     username: "postgres"
+#     password: "..."
+#     database: "monetr"
+# postgreSql:
+#   address: "192.168.1.10"
+#   port: 5432
+#   username: "postgres"
+#   password: "..."
+#   database: "monetr"
+#   insecureSkipVerify: false
+
 security:
-  # Only customize this if you need to load a key from a different location.
+  # Generated on first start by --generate-certificates. Back this file up.
   privateKey: "/etc/monetr/ed25519.key"
+
 server:
-  # YOU NEED TO CONFIGURE THIS IF YOU ARE USING SOMETHING OTHER THAN LOCALHOST TO ACCESS MONETR
-  # This config determines what URL monetr sets cookies on as well as what URL is used for links
-  # sent via email. Misconfiguring this URL may result in not being able to login to monetr.
   listenPort: 4000
   listenAddress: 0.0.0.0
-  #externalUrl: <http://localhost:4000>
-  #statsPort: 9000
-  #uiCacheHours: 336 # 14 days in hours, determines cache headers for UI assets.
-  #tlsCertificate: </etc/monetr/tls.crt>
-  #tlsKey: </etc/monetr/tls.key>
-  #cookies:
-  #  sameSiteStrict: <true|false>
-  #  secure: <true|false>
-  #  name: M-Token
-redis:
-  enabled: true # If this is set to false then miniredis is used.
-  address: "localhost"
-  port: 6379
+  # REQUIRED unless you only use http://localhost:4000. Cookies and email links use this URL.
+  # Template: External URL (MONETR_SERVER_EXTERNAL_URL)
+  # externalUrl: "http://192.168.1.10:4000"
+  statsPort: 9000
+  uiCacheHours: 336 # 14 days in hours, cache headers for UI assets.
+  # # Reverse proxy ranges allowed to set the client IP header. Template: Trusted Proxies
+  # trustedProxies:
+  #   - 172.18.0.0/16
+  # clientIpHeader: X-Forwarded-For
+  # tlsCertificate: "/etc/monetr/tls.crt"
+  # tlsKey: "/etc/monetr/tls.key"
+  cookies:
+    sameSiteStrict: true
+    secure: true # Ignored (treated as false) when externalUrl is http://
+    name: M-Token
+
+simpleFin:
+  enabled: true # Allow users to connect to their institution via SimpleFIN.
+  allowedHosts:
+    - bridge.simplefin.org
+    - beta-bridge.simplefin.org
+
 storage:
-  # Required for file uploads to work, if you want do not need file uploads then this can be
-  # disabled.
+  # Required for file uploads. Set enabled: false if you do not need them.
   enabled: true
   provider: "filesystem"
   filesystem:

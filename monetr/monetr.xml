@@ -9,23 +9,48 @@
   <Privileged>false</Privileged>
   <Support>https://forums.unraid.net/topic/195220-support-devlindelfuego-all-images-and-files/</Support>
   <Project>https://github.com/monetr/monetr</Project>
+  <ReadMe>https://monetr.app/documentation/install</ReadMe>
   <Overview>monetr is a budgeting application that aims to make it easier for people to budget around recurring expenses. While making it absolutely clear how much you have left over to budget or use for other unplanned spending. It is based off of the now defunct Simple. It is also completely free to self-host.&#13;
 &#13;
-Make sure to create a config.yaml file.&#13;
-https://github.com/DevlinDelFuego/unraid-templates/blob/main/monetr/config.yaml</Overview>
-  <Category>Productivity:</Category>
+Requires PostgreSQL 16 or newer. Create an empty database (default name: monetr) and a user that can create tables and extensions; monetr runs its own migrations on start.&#13;
+&#13;
+Before the first start, place a config.yaml in your appdata folder:&#13;
+https://github.com/DevlinDelFuego/unraid-templates/blob/main/monetr/config.yaml&#13;
+&#13;
+Database, external URL, sign-up and proof-of-work are set with the variables below. Variables override config.yaml; a blank variable is ignored and the config.yaml value is used.&#13;
+&#13;
+External URL: set it to the exact address you open monetr from. Login cookies are bound to it.&#13;
+Proof of work: only works over HTTPS (or localhost). Leave it false for plain http://IP:4000 access; set it to true when monetr is behind a reverse proxy with HTTPS.&#13;
+&#13;
+The container runs as UID 1000. If the log shows "ed25519.key: permission denied", run: chown -R 1000:100 /mnt/user/appdata/monetr</Overview>
+  <Category>Productivity: Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:4000]/</WebUI>
-  <TemplateURL/>
+  <TemplateURL>https://raw.githubusercontent.com/DevlinDelFuego/unraid-templates/main/monetr/monetr.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/DevlinDelFuego/unraid-templates/refs/heads/main/monetr/monetr.png</Icon>
-  <ExtraParams/>
+  <ExtraParams>--health-cmd="/usr/bin/monetr status" --health-interval=30s --health-timeout=10s --health-retries=10 --health-start-period=5s</ExtraParams>
   <PostArgs>--config /etc/monetr/config.yaml serve --migrate --generate-certificates</PostArgs>
   <CPUset/>
   <DonateText/>
   <DonateLink/>
-  <Requires/>
-  <Config Name="Data" Target="/etc/monetr" Default="/mnt/user/appdata/monetr" Mode="rw" Description="" Type="Path" Display="always" Required="false" Mask="false">/mnt/user/appdata/monetr</Config>
-  <Config Name="Port" Target="4000" Default="4000" Mode="tcp" Description="" Type="Port" Display="always" Required="false" Mask="false">4000</Config>
+  <Requires>PostgreSQL 16 or newer (for example the official postgres:17 image). A Valkey/Redis server is optional; the built-in memory cache is recommended for a single instance.</Requires>
+  <Config Name="Data" Target="/etc/monetr" Default="/mnt/user/appdata/monetr" Mode="rw" Description="Holds config.yaml, the generated ed25519.key signing key, and uploaded files (storage/). Must be writable by UID 1000. Back this folder up." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/monetr</Config>
+  <Config Name="WebUI Port" Target="4000" Default="4000" Mode="tcp" Description="monetr web UI and API." Type="Port" Display="always" Required="true" Mask="false">4000</Config>
+  <Config Name="External URL" Target="MONETR_SERVER_EXTERNAL_URL" Default="" Mode="" Description="The exact URL you open monetr from, e.g. http://192.168.1.10:4000 or https://monetr.example.com. Cookies and email links use this; a mismatch means you cannot log in." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Allow Sign Up" Target="MONETR_ALLOW_SIGN_UP" Default="true|false" Mode="" Description="Allow new accounts to be created. Set to false after creating your own login if monetr is reachable from the internet." Type="Variable" Display="always" Required="false" Mask="false">true</Config>
+  <Config Name="Proof of Work" Target="MONETR_PROOF_OF_WORK_ENABLED" Default="false|true" Mode="" Description="Anti-bot challenge on login and sign-up. Only works over HTTPS or localhost; with plain http://IP access every login fails while it is on. Enable once monetr is served over HTTPS." Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="PostgreSQL Host" Target="MONETR_PG_ADDRESS" Default="" Mode="" Description="IP or container name of your PostgreSQL 16+ server (a container name only resolves on a shared custom Docker network)." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="PostgreSQL Port" Target="MONETR_PG_PORT" Default="5432" Mode="" Description="PostgreSQL port." Type="Variable" Display="always" Required="false" Mask="false">5432</Config>
+  <Config Name="PostgreSQL User" Target="MONETR_PG_USERNAME" Default="postgres" Mode="" Description="PostgreSQL user. Needs permission to create tables and extensions in the monetr database." Type="Variable" Display="always" Required="true" Mask="false">postgres</Config>
+  <Config Name="PostgreSQL Password" Target="MONETR_PG_PASSWORD" Default="" Mode="" Description="PostgreSQL password." Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="PostgreSQL Database" Target="MONETR_PG_DATABASE" Default="monetr" Mode="" Description="Database name. It must already exist." Type="Variable" Display="always" Required="true" Mask="false">monetr</Config>
+  <Config Name="Cache Kind" Target="MONETR_CACHE_KIND" Default="memory|valkey" Mode="" Description="memory (recommended for a single instance) or valkey (any Redis-compatible server; set the Valkey host below)." Type="Variable" Display="advanced" Required="false" Mask="false">memory</Config>
+  <Config Name="Valkey/Redis Host" Target="MONETR_VALKEY_ADDRESS" Default="" Mode="" Description="Only used when Cache Kind is valkey." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Valkey/Redis Port" Target="MONETR_VALKEY_PORT" Default="6379" Mode="" Description="Only used when Cache Kind is valkey." Type="Variable" Display="advanced" Required="false" Mask="false">6379</Config>
+  <Config Name="Valkey/Redis Password" Target="MONETR_VALKEY_PASSWORD" Default="" Mode="" Description="Only used when Cache Kind is valkey. Leave blank if the server has no password." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="Plaid Client ID" Target="MONETR_PLAID_CLIENT_ID" Default="" Mode="" Description="Optional, for Plaid bank syncing. Leave blank for manual budgets, SimpleFIN or Lunch Flow." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="Plaid Client Secret" Target="MONETR_PLAID_CLIENT_SECRET" Default="" Mode="" Description="Optional. Plaid secret for the environment below." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="Plaid Environment" Target="MONETR_PLAID_ENVIRONMENT" Default="https://sandbox.plaid.com|https://production.plaid.com" Mode="" Description="Plaid API URL matching your keys." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Trusted Proxies" Target="MONETR_SERVER_TRUSTED_PROXIES" Default="" Mode="" Description="Comma-separated CIDRs of your reverse proxy (e.g. 172.18.0.0/16). Lets monetr read the real client IP from X-Forwarded-For. Only list ranges you control." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Log Level" Target="MONETR_LOG_LEVEL" Default="info|debug|warn|error" Mode="" Description="Server log level." Type="Variable" Display="advanced" Required="false" Mask="false">info</Config>
   <TailscaleStateDir/>
 </Container>
-
-
