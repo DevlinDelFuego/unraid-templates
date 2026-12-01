@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Astro</Name>
+  <Repository>ghcr.io/devlindelfuego/astro-unraid:latest</Repository>
+  <Registry>https://github.com/DevlinDelFuego/astro-unraid/pkgs/container/astro-unraid</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/DevlinDelFuego/astro-unraid/issues</Support>
+  <Project>https://github.com/DevlinDelFuego/astro-unraid</Project>
+  <ReadMe>https://github.com/DevlinDelFuego/astro-unraid#readme</ReadMe>
+  <Overview>Astro is a web framework for content-driven websites: blogs, church and club sites, portfolios, docs. Pages are .astro components or Markdown, compiled to plain HTML. No database and no PHP.&#xD;
+&#xD;
+This container runs an Astro project stored in your appdata folder. On first start it copies in a small demo site (home, about, blog with two Markdown posts), so you get a working page right away.&#xD;
+&#xD;
+Modes (ASTRO_MODE):&#xD;
+- dev: live dev server. Edit files over SMB and the page reloads.&#xD;
+- static: builds the site and serves it with nginx. Use this for production.&#xD;
+- node: builds and runs the @astrojs/node server for on-demand (SSR) pages.&#xD;
+&#xD;
+You can also start from an official Astro template (blog, portfolio, starlight...) or clone your own site from Git.&#xD;
+&#xD;
+Not an official Astro image. Astro is a trademark of The Astro Technology Company.</Overview>
+  <Category>Network:Web Tools:Utilities</Category>
+  <WebUI>http://[IP]:[PORT:4321]</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/DevlinDelFuego/unraid-templates/main/Astro/astro.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/DevlinDelFuego/astro-unraid/main/assets/astro.png</Icon>
+  <ExtraSearchTerms>astro website static site generator ssg blog markdown wordpress alternative node nginx</ExtraSearchTerms>
+  <ExtraParams/>
+  <PostArgs/>
+  <CPUset/>
+  <Requires/>
+  <Config Name="Web UI" Target="4321" Default="4321" Mode="tcp" Description="Port the site is served on (dev server, nginx or Node, depending on the mode)." Type="Port" Display="always" Required="true" Mask="false">4321</Config>
+  <Config Name="Project folder" Target="/app" Default="/mnt/user/appdata/astro" Mode="rw" Description="Your Astro project (package.json, src/, public/). Empty on first start: the demo site is copied in. Edit these files to build your site." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/astro</Config>
+  <Config Name="Mode" Target="ASTRO_MODE" Default="dev|static|node" Mode="" Description="dev = live dev server with hot reload. static = astro build, then nginx serves dist/ (production). node = astro build, then the @astrojs/node SSR server (run 'npx astro add node' in the console first)." Type="Variable" Display="always" Required="true" Mask="false">dev</Config>
+  <Config Name="Allowed hostnames" Target="ASTRO_ALLOWED_HOSTS" Default="" Mode="" Description="dev mode only. Comma-separated hostnames you reach the dev server through a reverse proxy with (e.g. site.example.com). Use 'all' to allow any. Access by IP always works." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Site URL" Target="ASTRO_SITE" Default="" Mode="" Description="Public URL of the finished site (e.g. https://example.com). Used for canonical links and sitemaps." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Starter template" Target="ASTRO_TEMPLATE" Default="demo" Mode="" Description="Used only when the project folder is empty. 'demo' = built-in demo site (works offline). Or any official template name (minimal, basics, blog, portfolio, starlight) or a GitHub repo like user/repo (needs internet)." Type="Variable" Display="advanced" Required="false" Mask="false">demo</Config>
+  <Config Name="Git repository" Target="GIT_REPO" Default="" Mode="" Description="Optional. HTTPS URL of your own Astro site's repo. Cloned when the project folder is empty; overrides the starter template." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Git branch" Target="GIT_BRANCH" Default="" Mode="" Description="Branch to clone/pull. Blank = the repo's default branch." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Git token" Target="GIT_TOKEN" Default="" Mode="" Description="Personal access token for a private repo (read access is enough). Not stored in the cloned remote URL." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="Git pull on start" Target="GIT_PULL" Default="false|true" Mode="" Description="true = git pull --ff-only each time the container starts. Restart the container to deploy new commits." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="File watch polling" Target="ASTRO_WATCH_POLLING" Default="false|true" Mode="" Description="dev mode only. Set true if edits saved over SMB/NFS don't trigger a reload." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User ID that owns the project files (99 = nobody on Unraid)." Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group ID that owns the project files (100 = users on Unraid)." Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+  <Config Name="UMASK" Target="UMASK" Default="002" Mode="" Description="File creation mask for files the container writes." Type="Variable" Display="advanced" Required="false" Mask="false">002</Config>
+</Container>

@@ -12,6 +12,7 @@ Community Applications templates and plugins for Unraid, focused on hardware mon
 
 | Template | Description |
 | --- | --- |
+| [Astro](Astro/) | Astro website framework with a demo starter site (dev / static / node modes). Image: [astro-unraid](https://github.com/DevlinDelFuego/astro-unraid) |
 | [Easy-Uploader](Easy-Uploader/) | Simple file uploader |
 | [actual-ics](actual-ics/) | ICS calendar sync for Actual Budget |
 | [domain-watchdog](domain-watchdog/) | Domain expiry monitoring |
